@@ -211,11 +211,17 @@ async function excluir(o){
   try{
     const {data,error}=await sb.from("os").delete().eq("num",o.num).select();
     if(error)throw error;
-    if(!data||!data.length)throw new Error("sem permissão para excluir (veja a política de DELETE no Supabase)");
+    if(!data||!data.length)throw new Error("O Supabase bloqueou a exclusão (falta a política de DELETE para o PCM). Rode o SQL de exclusão no Supabase e tente de novo.");
+    list=list.filter(x=>x.num!==o.num);
+    delAsk=null;open=null;note("");render();
     const paths=(o.fotos||[]).map(f=>{const i=(f.url||"").indexOf("/fotos/");return i<0?null:decodeURIComponent(f.url.slice(i+7).split("?")[0])}).filter(Boolean);
     if(paths.length){try{await sb.storage.from("fotos").remove(paths)}catch(e){}}
-    delAsk=null;open=null;note("");await load();
-  }catch(e){note("Não foi possível excluir: "+(e.message||e));delAsk=null;render()}
+    load();
+  }catch(e){
+    delAsk=null;render();
+    const m="Não foi possível excluir a "+o.num+": "+(e.message||e);
+    note(m);window.scrollTo({top:0,behavior:"smooth"});alert(m);
+  }
 }
 function render(){
   const cnt=s=>s==="Todas"?list.length:list.filter(o=>o.status===s).length;
